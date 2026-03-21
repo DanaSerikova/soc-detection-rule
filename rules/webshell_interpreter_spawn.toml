@@ -6,7 +6,7 @@ updated_date = "2026/03/25"
 [rule]
 author = ["Dana Serikova"]
 name = "Web server process spawning command interpreter (possible web shell)"
-rule_id = "d41f8e73-5a29-4c60-b8d7-6e2a91c melt"
+rule_id = "d41f8e73-5a29-4c60-b8d7-6e2a91c8f402"
 description = '''
 Рабочий процесс веб-сервера (w3wp.exe, httpd.exe, nginx.exe, java.exe в
 роли сервера приложений) запускает командный интерпретатор. Веб-сервер
