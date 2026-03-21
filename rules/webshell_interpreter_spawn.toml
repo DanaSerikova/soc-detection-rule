@@ -1,0 +1,58 @@
+[metadata]
+creation_date = "2026/03/20"
+maturity = "production"
+updated_date = "2026/03/25"
+
+[rule]
+author = ["Dana Serikova"]
+name = "Web server process spawning command interpreter (possible web shell)"
+rule_id = "d41f8e73-5a29-4c60-b8d7-6e2a91c melt"
+description = '''
+Рабочий процесс веб-сервера (w3wp.exe, httpd.exe, nginx.exe, java.exe в
+роли сервера приложений) запускает командный интерпретатор. Веб-сервер
+не должен запускать cmd.exe или powershell.exe ни при какой нормальной
+работе — это почти всегда результат выполнения кода через веб-шелл или
+уязвимость загрузки файлов.
+
+Основано на инциденте IR-2026-002 (24.02.2026): именно эта цепочка
+подтвердила, что попытка RCE, зафиксированная Suricata, оказалась
+успешной. На момент инцидента правила не существовало, и успех атаки был
+установлен только при ручном разборе.
+'''
+risk_score = 91
+severity = "critical"
+type = "eql"
+language = "eql"
+index = ["winlogbeat-*", "logs-windows.sysmon*"]
+interval = "1m"
+from = "now-5m"
+false_positives = [
+  "Скрипты развёртывания приложения, запускаемые из пула IIS в окне релиза",
+  "Плагины мониторинга, вызывающие командную оболочку для сбора метрик",
+]
+references = [
+  "https://attack.mitre.org/techniques/T1505/003/",
+  "https://attack.mitre.org/techniques/T1059/003/",
+]
+tags = ["Tactic: Persistence", "Technique: T1505.003", "Technique: T1059.003",
+        "Data Source: Sysmon", "Use Case: Threat Detection"]
+
+query = '''
+process where event.code == "1" and
+  process.parent.name in~ ("w3wp.exe", "httpd.exe", "nginx.exe",
+                           "tomcat.exe", "php-cgi.exe") and
+  process.name in~ ("cmd.exe", "powershell.exe", "pwsh.exe",
+                    "wscript.exe", "cscript.exe", "bash.exe")
+'''
+
+[[rule.threat]]
+framework = "MITRE ATT&CK"
+[rule.threat.tactic]
+id = "TA0003"
+name = "Persistence"
+[[rule.threat.technique]]
+id = "T1505"
+name = "Server Software Component"
+[[rule.threat.technique.subtechnique]]
+id = "T1505.003"
+name = "Web Shell"
