@@ -1,0 +1,53 @@
+[metadata]
+creation_date = "2026/03/22"
+maturity = "production"
+updated_date = "2026/03/25"
+
+[rule]
+author = ["Dana Serikova"]
+name = "Suspicious process accessing LSASS memory"
+rule_id = "7b2e4f18-c390-4d75-a614-8f0c3d29e5b7"
+description = '''
+Обращение к памяти процесса lsass.exe с правами чтения из процесса, не
+входящего в список системных. lsass хранит учётные данные вошедших
+пользователей; чтение его памяти — прямая кража учёток (mimikatz и
+аналоги, включая исполнение в памяти без файла на диске).
+
+Правило работает по Sysmon Event ID 10 (ProcessAccess) и фильтрует по
+маске доступа: интерес представляют 0x1010 и 0x1410 — комбинации с
+PROCESS_VM_READ.
+'''
+risk_score = 88
+severity = "high"
+type = "eql"
+language = "eql"
+index = ["winlogbeat-*", "logs-windows.sysmon*"]
+interval = "2m"
+from = "now-10m"
+false_positives = [
+  "Антивирус и EDR-агенты (MsMpEng.exe, wazuh-agent.exe) — вынесены в exceptions",
+  "Средства диагностики Microsoft (procdump в руках администратора) — требует подтверждения у ИТ",
+]
+references = ["https://attack.mitre.org/techniques/T1003/001/"]
+tags = ["Tactic: Credential Access", "Technique: T1003.001", "Data Source: Sysmon"]
+
+query = '''
+any where event.code == "10" and
+  winlog.event_data.TargetImage : "*\\lsass.exe" and
+  winlog.event_data.GrantedAccess in ("0x1010", "0x1410", "0x143a", "0x1438") and
+  not winlog.event_data.SourceImage : (
+    "*\\services.exe", "*\\wininit.exe", "*\\csrss.exe",
+    "*\\MsMpEng.exe", "*\\wazuh-agent.exe", "*\\SenseIR.exe")
+'''
+
+[[rule.threat]]
+framework = "MITRE ATT&CK"
+[rule.threat.tactic]
+id = "TA0006"
+name = "Credential Access"
+[[rule.threat.technique]]
+id = "T1003"
+name = "OS Credential Dumping"
+[[rule.threat.technique.subtechnique]]
+id = "T1003.001"
+name = "LSASS Memory"
