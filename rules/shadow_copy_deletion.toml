@@ -1,0 +1,56 @@
+[metadata]
+creation_date = "2026/03/23"
+maturity = "production"
+updated_date = "2026/03/23"
+
+[rule]
+author = ["Dana Serikova"]
+name = "Shadow copy deletion (ransomware preparation)"
+rule_id = "9c5a1d64-2f87-4b03-95e1-7a4d8c206f13"
+description = '''
+Удаление теневых копий тома или отключение среды восстановления Windows.
+Легитимных причин удалять все теневые копии из командной строки
+практически не существует, тогда как для ransomware это обязательный шаг
+перед шифрованием — иначе файлы восстанавливаются из снимков.
+
+Правило добавлено по результатам охоты H-005: признаков ransomware в сети
+не нашлось, но выяснилось, что если бы это событие произошло, ни одно
+правило его бы не поймало. Одна из самых надёжных сигнатур с почти
+нулевым уровнем ложных срабатываний.
+'''
+risk_score = 95
+severity = "critical"
+type = "query"
+language = "kuery"
+index = ["winlogbeat-*", "logs-windows.sysmon*"]
+interval = "1m"
+from = "now-5m"
+false_positives = [
+  "Плановое обслуживание дискового пространства администратором — редко, требует подтверждения",
+]
+references = [
+  "https://attack.mitre.org/techniques/T1490/",
+  "https://attack.mitre.org/techniques/T1486/",
+]
+tags = ["Tactic: Impact", "Technique: T1490", "Technique: T1486",
+        "Use Case: Ransomware"]
+
+query = '''
+event.code:("1" or "4688") and process.command_line:(
+  (*vssadmin* and *delete* and *shadows*) or
+  (*wmic* and *shadowcopy* and *delete*) or
+  (*Get-WmiObject* and *Win32_Shadowcopy* and *Delete*) or
+  (*bcdedit* and *recoveryenabled* and *no*) or
+  (*bcdedit* and *bootstatuspolicy* and *ignoreallfailures*) or
+  (*wbadmin* and *delete* and (*catalog* or *systemstatebackup*))
+)
+'''
+
+[[rule.threat]]
+framework = "MITRE ATT&CK"
+[rule.threat.tactic]
+id = "TA0040"
+name = "Impact"
+[[rule.threat.technique]]
+id = "T1490"
+name = "Inhibit System Recovery"
